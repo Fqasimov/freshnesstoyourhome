@@ -113,6 +113,7 @@ async function live () {
       products: [...data.products.map(liveProduct), ...(data.unavailable ?? []).map(p => ({ ...liveProduct(p), inStock: false }))],
       zones: (data.zones ?? []).map(z => z.name?.az).filter(Boolean),
       redirects: data.redirects && typeof data.redirects === 'object' ? data.redirects : {},
+      gone: data.gone && typeof data.gone === 'object' ? data.gone : {},
       categoryRedirects: data.category_redirects && typeof data.category_redirects === 'object' ? data.category_redirects : {},
       articles: (data.articles ?? []).map(a => ({ ...a, updated: a.updated_at ? String(a.updated_at).slice(0, 10) : a.published_on })),
     }
@@ -157,6 +158,7 @@ function bundled () {
     products,
     zones: [],
     redirects: {},
+    gone: {},
     categoryRedirects: {},
     articles: [],
   }
@@ -332,13 +334,14 @@ function productPage (template, p, l, ctx) {
 <h1>${esc(name)}</h1>
 ${p.images[0] ? `<img src="${esc(p.images[0])}"${p.srcset ? ` srcset="${esc(p.srcset)}" sizes="(max-width: 800px) 100vw, 600px"` : ''} alt="${esc(name)}" width="600" height="600" fetchpriority="high">` : ''}
 <p><strong>${money(p.price)} ₼</strong>${p.regular > p.price ? ` <s>${money(p.regular)} ₼</s>` : ''}${unit ? ` · ${esc(unit)}` : ''}${p.inStock ? '' : ` — ${esc(w.out)}`}</p>
+${p.inStock ? '' : `<p><a href="https://wa.me/994503521919?text=${encodeURIComponent(w.notifyMsg(name))}">${esc(w.notify)}</a></p>`}
 ${p.brand ? `<p>${esc(p.brand)}</p>` : ''}
 ${lines(desc)}
 ${lines(longText)}
 ${deliveryLine(l)}
 </article>
 ${p.reviews?.count ? `<section><h2>${esc(w.reviews)} — ${p.reviews.rating}/5 (${p.reviews.count})</h2>${(p.reviews.latest ?? []).map(r => `<p><strong>${esc(r.name)}</strong> ${r.rating}/5${r.text ? ` — ${esc(r.text)}` : ''}</p>`).join('\n')}</section>` : ''}
-${related.length ? `<section><h2>${esc(w.more)}</h2>${productLinks(related, l)}</section>` : ''}
+${related.length ? `<section><h2>${esc(p.inStock ? w.more : w.similar)}</h2>${productLinks(related, l)}</section>` : ''}
 ${also.length ? `<section><h2>${esc(w.also)}</h2>${productLinks(also, l)}</section>` : ''}
 ${cat ? `<p><a href="${href(`/kataloq/${cat.slug}`, l)}">${esc(w.allIn(T(cat.name, l)))} →</a></p>` : ''}`,
   })
@@ -497,7 +500,7 @@ function sitemap (ctx) {
 
 /* Old product addresses → 301 to the current one, written into the site's
    .htaccess between its markers (the deploy runs this on the staged copy). */
-function writeRedirects (redirects, categoryRedirects = {}) {
+function writeRedirects (redirects, categoryRedirects = {}, gone = {}, categorySlugs = new Set()) {
   const file = join(dist, '.htaccess')
   if (!existsSync(file)) return 0
   const htaccess = readFileSync(file, 'utf8')
@@ -509,6 +512,11 @@ function writeRedirects (redirects, categoryRedirects = {}) {
   const rules = Object.entries(redirects)
     .filter(([from, to]) => SAFE.test(from) && SAFE.test(to) && from !== to)
     .map(([from, to]) => `  RewriteRule ^((ru|en)/)?mehsul/${from}/?$ /$1mehsul/${to} [R=301,L]`)
+    // Taken off sale for good: on to the category (or the catalogue).
+    .concat(Object.entries(gone)
+      .filter(([from]) => SAFE.test(from) && !(from in redirects))
+      // A category with nothing on it has no page: those go to the catalogue.
+      .map(([from, to]) => `  RewriteRule ^((ru|en)/)?mehsul/${from}/?$ /$1kataloq${to && SAFE.test(to) && categorySlugs.has(to) ? `/${to}` : ''} [R=301,L]`))
     .concat(Object.entries(categoryRedirects)
       .filter(([from, to]) => SAFE.test(from) && SAFE.test(to) && from !== to)
       .map(([from, to]) => `  RewriteRule ^((ru|en)/)?kataloq/${from}/?$ /$1kataloq/${to} [R=301,L]`))
@@ -587,6 +595,6 @@ for (const l of LANGS) {
 write(join(dist, '404.html'), notFoundPage(template, ctx))
 write(join(dist, 'sitemap.xml'), sitemap(ctx))
 if (ctx.version) write(join(dist, 'catalogue-version.txt'), `${ctx.version}\n`)
-const redirected = writeRedirects(ctx.redirects ?? {}, ctx.categoryRedirects ?? {})
+const redirected = writeRedirects(ctx.redirects ?? {}, ctx.categoryRedirects ?? {}, ctx.gone ?? {}, new Set(ctx.shelves.map(c => c.slug)))
 
 say(`${count} pages in ${LANGS.length} languages (${ctx.products.length} products, ${ctx.shelves.length} categories, ${ctx.collections.length} collections, ${ctx.articles.length} articles), 404.html, sitemap.xml${redirected ? `, ${redirected} redirects` : ''} from ${ctx.source} (${SITE_NAME})`)

@@ -304,6 +304,18 @@ class ProductController extends Controller
         $files = $product->gallery->pluck('file')->push($product->image_file)->filter()->all();
 
         DB::transaction(function () use ($product) {
+            // Its address (and any older ones) keeps leading somewhere: on to
+            // its category, with a 301, instead of a 404 that loses what
+            // Google has ranked. Written before the row goes.
+            if (filled($product->slug)) {
+                DB::table('product_slug_redirects')->where('old_slug', $product->slug)->delete();
+                DB::table('product_slug_redirects')->insert([
+                    'old_slug' => $product->slug, 'product_id' => $product->id, 'category_id' => $product->category_id,
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            DB::table('product_slug_redirects')->where('product_id', $product->id)->update(['category_id' => $product->category_id]);
+
             $setIds = BundleItem::where('product_id', $product->id)->pluck('bundle_id')->unique();
 
             BundleItem::where('product_id', $product->id)->delete();

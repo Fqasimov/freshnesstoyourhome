@@ -84,6 +84,44 @@ class SeoFieldsTest extends TestCase
         Cache::forget(CatalogueCache::KEY);
     }
 
+    public function test_a_product_taken_off_sale_or_deleted_leads_to_its_category(): void
+    {
+        $slug = Product::findOrFail('smoked-salmon')->slug;
+        $cat = Product::findOrFail('smoked-salmon')->category->slug;
+
+        // Switched off: its address 301s to the category (not a 404).
+        $this->patchJson('/api/admin/products/smoked-salmon', ['is_active' => false])->assertOk();
+        $c = $this->catalogue();
+        $this->assertSame($cat, $c['gone'][$slug]);
+        $this->assertNull(collect($c['products'])->firstWhere('id', 'smoked-salmon'));
+        $this->assertNull(collect($c['unavailable'])->firstWhere('id', 'smoked-salmon'));
+
+        // Only out of stock: stays a page, is not "gone".
+        $this->patchJson('/api/admin/products/smoked-salmon', ['is_active' => true, 'in_stock' => false])->assertOk();
+        $c = $this->catalogue();
+        $this->assertArrayNotHasKey($slug, (array) $c['gone']);
+        $this->assertNotNull(collect($c['unavailable'])->firstWhere('id', 'smoked-salmon'));
+
+        // Deleted: the old address and its older ones keep leading to the category.
+        $this->patchJson('/api/admin/products/smoked-salmon', ['slug' => 'qizil-baliq-yeni', 'in_stock' => true])->assertOk();
+        $this->deleteJson('/api/admin/products/smoked-salmon')->assertOk();
+        $c = $this->catalogue();
+        $this->assertSame($cat, $c['gone']['qizil-baliq-yeni']);
+        $this->assertSame($cat, $c['gone'][$slug]);
+        $this->assertArrayNotHasKey($slug, (array) $c['redirects']);
+    }
+
+    public function test_the_renamed_products_of_the_search_report_get_their_301s(): void
+    {
+        // The test catalogue has products of its own at some of these addresses.
+        \Illuminate\Support\Facades\DB::table('products')->whereIn('slug', ['stratacella-pendiri', 'stracciatella-pendiri'])->update(['slug' => null]);
+        \Illuminate\Support\Facades\DB::table('products')->where('id', 'smoked-salmon')->update(['slug' => 'stracciatella-pendiri']);
+        $migration = require database_path('migrations/2026_12_12_090000_gone_products_redirect.php');
+        $migration->up();
+        $migration->up();
+        $this->assertSame('stracciatella-pendiri', $this->catalogue()['redirects']['stratacella-pendiri'] ?? null);
+    }
+
     public function test_an_out_of_stock_product_keeps_its_page_but_is_not_orderable(): void
     {
         $this->patchJson('/api/admin/products/smoked-salmon', ['in_stock' => false])->assertOk();

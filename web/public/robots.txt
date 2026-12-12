@@ -7,6 +7,12 @@ Disallow: /ru/hesab
 Disallow: /en/hesab
 # The build's page files; Google reaches them at their real addresses.
 Disallow: /pages/
+# The catalogue is the one API call the shop's pages make to draw themselves.
+# Google renders pages and must be allowed to make it: refused, it sees only the
+# older catalogue built into the page, finds a product it has never heard of
+# and the page then marks itself "not found" and noindex. The longer, more
+# specific Allow wins over the Disallow below it.
+Allow: /server/api/catalogue
 Disallow: /server/api/
 
 Sitemap: https://freshness.az/sitemap.xml

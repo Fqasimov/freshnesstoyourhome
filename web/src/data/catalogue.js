@@ -17,7 +17,7 @@
    component that already imports them updates when the real catalogue lands
    without any of them needing to know where it came from. */
 
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import {
   CATEGORIES as BUNDLED_CATEGORIES,
   PRODUCTS as BUNDLED_PRODUCTS,
@@ -66,6 +66,9 @@ export const UNAVAILABLE = reactive([])
 
 /* Old product addresses, old slug → current one (the server's redirects). */
 export const REDIRECTS = reactive({})
+/* Products taken off sale for good: old slug → the category page they now
+   lead to ('' = the catalogue). The server answers these with a 301 too. */
+export const GONE = reactive({})
 /* The same for category pages, and the published recipes (/resept/…). */
 export const CATEGORY_REDIRECTS = reactive({})
 export const ARTICLES = reactive([])
@@ -115,11 +118,23 @@ export const catalogueStale = ref(true)
     waits for this before it says a product does not exist. */
 export const catalogueSettled = ref(false)
 
+/* True once the live catalogue has really arrived. The bundled copy that is on
+   screen before that is older than the shop (new products, new categories are
+   missing from it), so a page that is not in it is NOT thereby missing — and
+   must never mark itself "not found" or noindex. Googlebot's renderer is
+   refused the API by robots.txt in older setups, a visitor can be offline:
+   in both the page then keeps the head the build wrote for it. */
+export const catalogueLive = ref(false)
+
 /* How far ahead an order may be dated: the shop's own rule, as the server
    states it. The defaults are what the server ships with. */
 export const ORDER_DATES = reactive({ leadDays: 0, maxDaysAhead: 14, close: '23:00' })
 
 const API = import.meta.env.VITE_API_URL
+
+/* The catalogue is authoritative: the live one, or the bundled one on a build
+   that has no API at all. Only then may a page say something does not exist. */
+export const catalogueKnown = computed(() => catalogueLive.value || !API)
 
 /**
  * Translate the API's shape into the one this site already speaks.
@@ -309,6 +324,8 @@ export async function loadCatalogue () {
     UNAVAILABLE.splice(0, UNAVAILABLE.length, ...(data.unavailable ?? []).map(adaptProduct))
     for (const k of Object.keys(REDIRECTS)) delete REDIRECTS[k]
     Object.assign(REDIRECTS, data.redirects ?? {})
+    for (const k of Object.keys(GONE)) delete GONE[k]
+    Object.assign(GONE, data.gone ?? {})
     for (const k of Object.keys(CATEGORY_REDIRECTS)) delete CATEGORY_REDIRECTS[k]
     Object.assign(CATEGORY_REDIRECTS, data.category_redirects ?? {})
     ARTICLES.splice(0, ARTICLES.length, ...(data.articles ?? []))
@@ -330,6 +347,7 @@ export async function loadCatalogue () {
     if (/^\d{2}:\d{2}$/.test(data.delivery?.close ?? '')) ORDER_DATES.close = data.delivery.close
 
     catalogueStale.value = false
+    catalogueLive.value = true
   } catch {
     // Offline, blocked, or CORS. The bundled copy stands.
   } finally {

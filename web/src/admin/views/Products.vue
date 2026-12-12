@@ -195,6 +195,11 @@ onMounted(() => {
         Məhsulun öz bölməsindəki yerini ↑ ↓ düymələri ilə dəyişin.
         Dəyişiklik saytda və tətbiqdə dərhal görünür.
       </p>
+      <p class="a-sub">
+        <b>Stok</b> söndürülsə (müvəqqəti yoxdur): məhsulun səhifəsi qalır, “Hazırda yoxdur” və “Daxil olanda xəbər verin”
+        düyməsi ilə, kataloqdan isə gizlənir — Google mövqeyini itirmir.
+        <b>Vitrin</b> söndürülsə və ya məhsul silinsə (həmişəlik): köhnə ünvan bölməsinin səhifəsinə yönləndirilir.
+      </p>
     </div>
     <button class="a-btn" @click="adding = true">+ Yeni məhsul</button>
   </div>

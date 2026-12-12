@@ -1,7 +1,7 @@
 <script setup>
 import { computed, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { CATEGORIES, COLLECTIONS, CATEGORY_REDIRECTS, catalogueSettled } from '../data/catalogue'
+import { CATEGORIES, COLLECTIONS, CATEGORY_REDIRECTS, catalogueKnown } from '../data/catalogue'
 import { lp } from '../composables/useI18n'
 import { categorySlug } from '../data/slug'
 import CatalogueView from './CatalogueView.vue'
@@ -17,7 +17,9 @@ const kind = computed(() => {
   if (!slug) return 'category'
   if (COLLECTIONS.some(c => c.slug === slug)) return 'collection'
   if (CATEGORIES.some(c => c.id !== 'all' && categorySlug(c) === slug)) return 'category'
-  return catalogueSettled.value ? 'missing' : 'category'
+  // Only the live catalogue can say a page does not exist: the bundled one
+  // lacks everything added since it was made.
+  return catalogueKnown.value ? 'missing' : 'category'
 })
 /* A category that moved to a new address: on to it (the server 301s too). */
 const router = useRouter()

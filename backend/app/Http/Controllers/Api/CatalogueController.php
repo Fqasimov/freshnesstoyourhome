@@ -120,6 +120,32 @@ class CatalogueController extends Controller
                 ->map(fn (Product $p) => [...$shape($p), 'in_stock' => false])
                 ->all();
 
+            /*
+             * Products taken off sale for good — switched off, or deleted —
+             * lead to their category with a 301, old slug => category slug
+             * ('' = the catalogue). A product that is only out of stock is
+             * NOT here: it stays a page (see `unavailable`).
+             */
+            $categorySlug = fn (?string $id) => $id === null ? '' : (collect($categories)->firstWhere('id', $id)['slug'] ?? '');
+            $gone = [];
+            foreach (Product::where('is_active', false)->get(['id', 'slug', 'category_id']) as $row) {
+                if (filled($row->slug)) {
+                    $gone[$row->slug] = $categorySlug($row->category_id);
+                }
+            }
+            $existing = Product::pluck('category_id', 'id');
+            $liveIds = collect([...$products, ...$unavailable])->pluck('id')->flip();
+            $liveSlugs = collect([...$products, ...$unavailable])->pluck('slug')->flip();
+            foreach (\Illuminate\Support\Facades\DB::table('product_slug_redirects')->get() as $r) {
+                if (isset($liveIds[$r->product_id])) {
+                    continue; // still a page: handled by `redirects`
+                }
+                $cat = $existing[$r->product_id] ?? $r->category_id ?? null;
+                if (! isset($liveSlugs[$r->old_slug]) && ! array_key_exists($r->old_slug, $gone)) {
+                    $gone[$r->old_slug] = $categorySlug($cat);
+                }
+            }
+
             // Approved reviews: the average, the count and the latest few.
             $reviews = \App\Http\Controllers\Api\ReviewController::summaries(
                 collect([...$products, ...$unavailable])->pluck('id')->all());
@@ -233,6 +259,7 @@ class CatalogueController extends Controller
                 'unavailable' => $unavailable,
                 // A plain array in the cache (see the warning above); an object only on the way out.
                 'redirects' => $redirects,
+                'gone' => $gone,
                 'category_redirects' => $categoryRedirects,
                 'articles' => $articles,
                 'bundles' => $bundles,
@@ -260,6 +287,7 @@ class CatalogueController extends Controller
         // order is priced again here, so a minute-old figure cannot be charged.
         // {} rather than [] when there are none, so clients always get a map.
         $payload['redirects'] = (object) ($payload['redirects'] ?? []);
+        $payload['gone'] = (object) ($payload['gone'] ?? []);
         $payload['category_redirects'] = (object) ($payload['category_redirects'] ?? []);
 
         return response()->json($payload)

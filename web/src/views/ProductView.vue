@@ -4,12 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 import BIcon from '../components/BIcon.vue'
 import ProductCard from '../components/ProductCard.vue'
 import ProductReviews from '../components/ProductReviews.vue'
-import { PRODUCTS, UNAVAILABLE, REDIRECTS, CATEGORIES, money, catalogueSettled } from '../data/catalogue'
+import { PRODUCTS, UNAVAILABLE, REDIRECTS, GONE, CATEGORIES, CONTACT, money, catalogueKnown } from '../data/catalogue'
 import { words } from '../data/productSchema'
 import { badgeText } from '../data/discount'
 import { productPath, categoryPath } from '../data/slug'
 import { useI18n } from '../composables/useI18n'
 import { setProductMeta, clearProductMeta } from '../composables/usePageMeta'
+import { track } from '../analytics'
 
 /**
  * One product, at an address of its own: /mehsul/{slug}.
@@ -33,15 +34,21 @@ const product = computed(() => {
   return PRODUCTS.find(p => p.slug === key) ?? PRODUCTS.find(p => p.id === key)
     ?? UNAVAILABLE.find(p => p.slug === key) ?? null
 })
-/* Out of stock: the page stays, the basket does not take it. */
+/* Out of stock: the page stays, the basket does not take it, and a visitor can
+   ask the shop to say when it is back — over WhatsApp, where it already
+   confirms orders. Similar products sit below. */
 const soldOut = computed(() => product.value?.inStock === false)
+const notifyHref = computed(() => `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(words(lang.value).notifyMsg(product.value ? nm(product.value) : ''))}`)
 
 /* An address the product used to have: on to the current one. The server
    does this with a 301 once the nightly build has run; this covers the day
    in between. */
 watchEffect(() => {
-  const to = REDIRECTS[String(route.params.slug ?? '')]
-  if (!product.value && to) router.replace({ path: lp(`/mehsul/${to}`), query: route.query })
+  const slug = String(route.params.slug ?? '')
+  if (product.value || !catalogueKnown.value) return
+  if (REDIRECTS[slug]) router.replace({ path: lp(`/mehsul/${REDIRECTS[slug]}`), query: route.query })
+  // Taken off sale for good: on to its category (or the catalogue).
+  else if (slug in GONE) router.replace({ path: lp(GONE[slug] ? `/kataloq/${GONE[slug]}` : '/kataloq'), query: route.query })
 })
 
 /* The rest of its counter, so a page is never a dead end. */
@@ -104,7 +111,9 @@ watchEffect(() => {
     const c = catOf(p)
     setProductMeta(p, { name: nm(p), desc: dsc(p), unit: unitOf(p), category: catName(p.cat), categoryPath: c ? categoryPath(c) : null, lang: lang.value })
   }
-  else if (catalogueSettled.value) clearProductMeta({ missing: true })
+  // Not in the catalogue: only the live one may say so. Before it arrives (or
+  // when it cannot be fetched) the page keeps the head the build wrote for it.
+  else if (catalogueKnown.value) clearProductMeta({ missing: true })
 })
 onUnmounted(() => clearProductMeta())
 
@@ -164,7 +173,12 @@ const longText = computed(() => String(product.value?.[`l${lang.value}`] ?? '').
             </button>
           </div>
 
-          <p v-if="soldOut" class="pp__flag pp__out">{{ w.out }}</p>
+          <div v-if="soldOut" class="pp__soldout">
+            <p class="pp__flag pp__out">{{ w.out }}</p>
+            <a class="btn" :href="notifyHref" target="_blank" rel="noopener" @click="track('notify_click', { item_id: product.id })">
+              <span>{{ w.notify }}</span>
+            </a>
+          </div>
           <div v-else class="pp__buy">
             <div class="pp__qty">
               <button type="button" aria-label="−" @click="stepQty(-1)">−</button>
@@ -196,7 +210,7 @@ const longText = computed(() => String(product.value?.[`l${lang.value}`] ?? '').
         </div>
       </article>
 
-      <section v-else-if="catalogueSettled" class="pp__missing">
+      <section v-else-if="catalogueKnown" class="pp__missing">
         <h1 class="pp__h">{{ t('pp.missing') }}</h1>
         <p>{{ t('pp.missingCopy') }}</p>
         <RouterLink :to="lp('/kataloq')" class="btn"><span>{{ t('hero.cta1') }}</span></RouterLink>
@@ -207,7 +221,7 @@ const longText = computed(() => String(product.value?.[`l${lang.value}`] ?? '').
       <ProductReviews v-if="product" :product="product" />
 
       <section v-if="related.length" class="pp__more">
-        <h2>{{ t('pp.related') }}</h2>
+        <h2>{{ soldOut ? w.similar : t('pp.related') }}</h2>
         <div class="pp__grid">
           <ProductCard v-for="p in related" :key="p.id" :product="p"
                        @add="emit('add', $event)" @peek="emit('peek', $event)" />
@@ -271,6 +285,8 @@ const longText = computed(() => String(product.value?.[`l${lang.value}`] ?? '').
 .pp__price s{ color:var(--ink-3); }
 .pp__unit{ color:var(--ink-3); font-size:.92rem; }
 .pp__out{ color:var(--brick); font-weight:600; }
+.pp__soldout{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin:6px 0 14px; }
+.pp__soldout .pp__flag{ margin:0; }
 .pp__allin{ margin:clamp(28px,4vw,44px) 0 0; text-align:center; }
 .pp__allin a{ color:var(--forest); font-weight:600; }
 .pp__flag{ display:flex; gap:6px; align-items:center; margin:0 0 10px; font-size:.84rem; color:var(--ink-3); }

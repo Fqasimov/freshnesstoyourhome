@@ -3,7 +3,7 @@ import { computed, watchEffect, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BIcon from '../components/BIcon.vue'
 import ProductCard from '../components/ProductCard.vue'
-import { ARTICLES, PRODUCTS, catalogueSettled } from '../data/catalogue'
+import { ARTICLES, PRODUCTS, catalogueKnown } from '../data/catalogue'
 import { articleJsonLd, crumbsJsonLd, inLang, textBlocks, words } from '../data/productSchema'
 import { productPath } from '../data/slug'
 import { useI18n } from '../composables/useI18n'
@@ -27,7 +27,7 @@ const article = computed(() => (slug.value ? ARTICLES.find(a => a.slug === slug.
 const products = computed(() => (article.value?.products ?? []).map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean))
 const blocks = computed(() => textBlocks(tr(article.value, 'body')))
 const cover = a => (a.products ?? []).map(id => PRODUCTS.find(p => p.id === id)?.img).find(Boolean)
-const missing = computed(() => slug.value && !article.value && catalogueSettled.value)
+const missing = computed(() => slug.value && !article.value && catalogueKnown.value)
 
 watchEffect(() => {
   const site = location.origin
