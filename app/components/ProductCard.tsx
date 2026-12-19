@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated'
 import * as Haptics from 'expo-haptics'
 
 import { useCart } from '@/lib/cart'
-import { pick, t } from '@/lib/i18n'
+import { pick, t, useLang } from '@/lib/i18n'
 import { price } from '@/lib/money'
 import { duration, ease } from '@/lib/motion'
 import { productPhoto } from '@/lib/photos'
@@ -24,6 +24,9 @@ const tap = () => { if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.Impac
  * the basket, so adding a second never means opening anything.
  */
 export const ProductCard = memo(function ProductCard ({ product, width }: { product: Product; width?: number }) {
+  // memo() skips a redraw when only the language changes; subscribing here
+  // makes a language switch reach the card (set names, "Hit", buttons).
+  useLang()
   const cart = useCart()
   const router = useRouter()
 

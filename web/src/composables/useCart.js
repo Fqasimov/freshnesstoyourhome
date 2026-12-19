@@ -25,6 +25,9 @@ const saved = readDelivery()
 const zoneId  = ref(saved.zoneId || '')
 const address = ref(saved.address || '')
 const mapLink = ref(saved.mapLink || '')
+/* For the courier: block, floor, door code, a landmark. Part of the address,
+   so remembered with it (the order's address_notes). */
+const courierNote = ref(saved.courierNote || '')
 /* First name and surname are asked separately; a name saved by the older single
    field is split on its first space so a returning customer is not asked twice. */
 const legacy    = String(saved.name || '').trim().split(/\s+/)
@@ -32,8 +35,8 @@ const firstName = ref(saved.firstName ?? legacy[0] ?? '')
 const lastName  = ref(saved.lastName ?? legacy.slice(1).join(' '))
 const phone   = ref(saved.phone || '')
 
-watch([zoneId, address, mapLink, firstName, lastName, phone], ([z, a, m, f, l, p]) => {
-  try { localStorage.setItem('fth.delivery', JSON.stringify({ zoneId: z, address: a, mapLink: m, firstName: f, lastName: l, phone: p })) }
+watch([zoneId, address, mapLink, firstName, lastName, phone, courierNote], ([z, a, m, f, l, p, c]) => {
+  try { localStorage.setItem('fth.delivery', JSON.stringify({ zoneId: z, address: a, mapLink: m, firstName: f, lastName: l, phone: p, courierNote: c })) }
   catch (e) {}
 })
 
@@ -299,6 +302,7 @@ const canSend = computed(() => Boolean(
     const more = []
     if (deliveryDate.value) more.push(`📅 ${t('ui.waDate')}: ${niceDate(deliveryDate.value, lang.value)}`)
     if (address.value.trim()) more.push(`📍 ${t('ui.waAddr')}: ${address.value.trim()}`)
+    if (courierNote.value.trim()) more.push(`🚪 ${t('deliv.courier')}: ${courierNote.value.trim()}`)
     if (mapLink.value.trim()) more.push(`🗺 ${t('ui.waMap')}: ${mapLink.value.trim()}`)
     if (note.value.trim()) more.push(`📝 ${t('ui.waNote')}: ${note.value.trim()}`)
     if (who) more.push(`👤 ${t('deliv.fullName')}: ${who}`)
@@ -368,6 +372,7 @@ const canSend = computed(() => Boolean(
             contact_phone: phone.value.trim(),
             address_line: address.value.trim() || null,
             map_link: mapLink.value.trim() || null,
+            address_notes: courierNote.value.trim().slice(0, 200) || null,
             delivery_date: deliveryDate.value || null,
             note: note.value.trim() || null,
           }),
@@ -409,7 +414,7 @@ const canSend = computed(() => Boolean(
     add, setQty, setQtyTo, remove, whatsapp, qtyOf, step,
     quote, quoting, weighed, ceiling,
     zoneId, address, mapLink, zone, deliveryText, canSend,
-    note, deliveryDate, minDate, maxDate, dateOk,
+    note, courierNote, deliveryDate, minDate, maxDate, dateOk,
     firstName, lastName, phone, nameOk, phoneOk, send, sending, placedCode, placedOnAccount,
   }
 }

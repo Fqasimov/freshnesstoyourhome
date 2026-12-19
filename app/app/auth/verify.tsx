@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { KeyboardScroll } from '@/components/KeyboardScroll'
 import { Redirect, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, {
@@ -122,8 +123,7 @@ export default function Verify () {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+    <KeyboardScroll outerStyle={{ backgroundColor: color.paper }}
         contentContainerStyle={[s.page, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -174,8 +174,7 @@ export default function Verify () {
           <Icon name="info-circle" size={14} color={color.ink3} />
           <Text style={s.hintText}>{t('otp.spam')}</Text>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
   )
 }
 

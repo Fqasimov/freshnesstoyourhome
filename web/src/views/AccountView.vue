@@ -27,6 +27,8 @@ const ticket = ref('')
 const code = ref('')
 
 const f = ref({ name: '', email: '', date_of_birth: '', password: '', password_confirmation: '' })
+/* The eye beside the password: customers could not see what they typed. */
+const pwShown = ref(false)
 
 const PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
 const emailOk = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.value.email.trim()))
@@ -235,14 +237,20 @@ watch(signedIn, v => { if (v) refresh() })
                    :class="{ bad: f.email && !emailOk }">
 
             <label class="lbl" for="acc-pw">{{ mode === 'forgot' ? t('acc.newPw') : t('acc.pw') }}</label>
-            <input id="acc-pw" v-model="f.password" class="in" type="password" maxlength="128"
-                   :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
-                   :class="{ bad: mode !== 'login' && f.password && !pwOk }">
+            <div class="pw">
+              <input id="acc-pw" v-model="f.password" class="in" :type="pwShown ? 'text' : 'password'" maxlength="128"
+                     :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
+                     :class="{ bad: mode !== 'login' && f.password && !pwOk }">
+              <button type="button" class="pw__eye" :aria-label="pwShown ? t('acc.pwHide') : t('acc.pwShow')"
+                      :aria-pressed="pwShown" @click="pwShown = !pwShown">
+                <BIcon :name="pwShown ? 'eye-slash' : 'eye'" :size="17" />
+              </button>
+            </div>
             <p v-if="mode !== 'login'" class="hint">{{ t('acc.pwRule') }}</p>
 
             <template v-if="mode !== 'login'">
               <label class="lbl" for="acc-pw2">{{ t('acc.pw2') }}</label>
-              <input id="acc-pw2" v-model="f.password_confirmation" class="in" type="password" autocomplete="new-password" maxlength="128"
+              <input id="acc-pw2" v-model="f.password_confirmation" class="in" :type="pwShown ? 'text' : 'password'" autocomplete="new-password" maxlength="128"
                      :class="{ bad: f.password_confirmation && !sameOk }">
             </template>
 
@@ -352,4 +360,12 @@ watch(signedIn, v => { if (v) refresh() })
   .track li{ flex-direction:row; align-items:center; }
   .track i{ width:18px; height:18px; border-radius:50%; flex:none; }
 }
+.pw{ position:relative; }
+.pw .in{ padding-right:48px; }
+.pw__eye{
+  position:absolute; right:6px; top:50%; transform:translateY(-50%);
+  width:38px; height:38px; display:grid; place-items:center;
+  border:0; background:none; color:var(--ink-3); cursor:pointer; border-radius:10px;
+}
+.pw__eye:hover{ color:var(--forest); }
 </style>

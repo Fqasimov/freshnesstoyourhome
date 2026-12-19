@@ -1,5 +1,6 @@
 import { type ComponentRef, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput } from 'react-native'
+import { KeyboardScroll } from '@/components/KeyboardScroll'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { FadeInDown } from 'react-native-reanimated'
@@ -59,8 +60,7 @@ export default function Forgot () {
   const enter = (i: number) => FadeInDown.delay(i * STAGGER).duration(duration.base).easing(ease.out)
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+    <KeyboardScroll outerStyle={{ backgroundColor: color.paper }}
         contentContainerStyle={[s.page, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -94,8 +94,7 @@ export default function Forgot () {
           {errors.form ? <Text style={s.err}>{errors.form}</Text> : null}
           <Button title={t('forgot.cta')} onPress={submit} busy={busy} style={{ marginTop: 6 }} />
         </Animated.View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
   )
 }
 

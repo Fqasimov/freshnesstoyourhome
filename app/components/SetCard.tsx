@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics'
 import type { Bundle } from '@/lib/api'
 import { useCart } from '@/lib/cart'
 import { useCatalogue } from '@/lib/catalogue'
-import { pick, t } from '@/lib/i18n'
+import { pick, t, useLang } from '@/lib/i18n'
 import { money, price } from '@/lib/money'
 import { bundlePhoto, productPhoto } from '@/lib/photos'
 import { Icon } from './Icon'
@@ -46,6 +46,9 @@ export function offLabel (bundle: Bundle): string {
  * button that puts the whole set in the basket.
  */
 export const SetCard = memo(function SetCard ({ bundle, width }: { bundle: Bundle; width: number }) {
+  // memo() skips a redraw when only the language changes; subscribing here
+  // makes a language switch reach the card (set names, "Hit", buttons).
+  useLang()
   const cart = useCart()
   const catalogue = useCatalogue()
 

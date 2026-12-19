@@ -11,7 +11,7 @@ import { useAccount } from '../composables/useAccount'
 const { t, nm, lp } = useI18n()
 const {
   lines, count, total, open, setQty, setQtyTo, remove, whatsapp, weighed, ceiling,
-  zoneId, address, mapLink, zone, deliveryText, canSend,
+  zoneId, address, mapLink, courierNote, zone, deliveryText, canSend,
   note, deliveryDate, minDate, maxDate, dateOk,
   firstName, lastName, phone, nameOk, phoneOk, send, sending, placedCode, placedOnAccount,
 } = useCart()
@@ -150,7 +150,13 @@ const countLabel = computed(() =>
         <textarea id="cart-addr" class="deliv__in" rows="2"
                   :placeholder="t('deliv.addrPh')" v-model="address"></textarea>
 
-        <MapPicker v-model="mapLink" />
+        <label class="deliv__l" for="cart-courier">
+          <span>{{ t('deliv.courier') }}<span class="deliv__opt"> · {{ t('deliv.optional') }}</span></span>
+        </label>
+        <input id="cart-courier" class="deliv__in" maxlength="200"
+               :placeholder="t('deliv.courierPh')" v-model="courierNote">
+
+        <MapPicker v-model="mapLink" @address="a => { if (!address.trim()) address = a }" />
 
         <label class="deliv__l" for="cart-date">
           <span>{{ t('deliv.date') }}<span class="deliv__opt"> · {{ t('deliv.optional') }}</span></span>

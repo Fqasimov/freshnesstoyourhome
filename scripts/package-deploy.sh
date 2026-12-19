@@ -46,7 +46,7 @@ allow_maps_csp () {
   sed -i \
     -e "s|script-src 'self';|script-src 'self' https://maps.googleapis.com https://maps.gstatic.com;|" \
     -e "s|img-src 'self' data: blob:;|img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com;|" \
-    -e "s|connect-src 'self';|connect-src 'self' https://maps.googleapis.com;|" \
+    -e "s|connect-src 'self'|connect-src 'self' https://maps.googleapis.com|" \
     -e "s|object-src 'none';|worker-src blob:; object-src 'none';|" \
     "$1"
   grep -q "maps.googleapis.com" "$1" || { echo "!! could not widen the CSP for Google Maps in $1" >&2; exit 1; }

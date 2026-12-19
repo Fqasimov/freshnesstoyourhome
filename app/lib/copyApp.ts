@@ -82,6 +82,10 @@ export const APP_COPY: Record<Lang, Record<string, string>> = {
     'dob.year': 'İl',
     'dob.done': 'Seç',
     'months': 'Yanvar,Fevral,Mart,Aprel,May,İyun,İyul,Avqust,Sentyabr,Oktyabr,Noyabr,Dekabr',
+    // Sunday first, as Date.getDay() counts.
+    'weekdays': 'B.,B.e.,Ç.a.,Ç.,C.a.,C.,Ş.',
+    'day.today': 'Bu gün',
+    'day.tomorrow': 'Sabah',
 
     'otp.title': 'E-poçtunuzu təsdiqləyin',
     'otp.lead': '6 rəqəmli kodu bu ünvana göndərdik:',
@@ -118,7 +122,7 @@ export const APP_COPY: Record<Lang, Record<string, string>> = {
     'cat.sortDear': 'Əvvəlcə baha',
     'cat.sortName': 'Ada görə',
     'cat.hit': 'Hit',
-    'cat.banner': 'Bu gün sifariş edin',
+    'cat.banner': 'İndi sifariş verin — çatdıraq',
     'cat.bannerLead': 'Çatdırılma {open}–{close}, Bakı və ətrafı',
     'cat.greeting': 'Salam, {name}',
 
@@ -219,6 +223,9 @@ export const APP_COPY: Record<Lang, Record<string, string>> = {
     'dob.year': 'Год',
     'dob.done': 'Выбрать',
     'months': 'Январь,Февраль,Март,Апрель,Май,Июнь,Июль,Август,Сентябрь,Октябрь,Ноябрь,Декабрь',
+    'weekdays': 'Вс,Пн,Вт,Ср,Чт,Пт,Сб',
+    'day.today': 'Сегодня',
+    'day.tomorrow': 'Завтра',
 
     'otp.title': 'Подтвердите почту',
     'otp.lead': 'Мы отправили 6-значный код на адрес:',
@@ -255,7 +262,7 @@ export const APP_COPY: Record<Lang, Record<string, string>> = {
     'cat.sortDear': 'Сначала дороже',
     'cat.sortName': 'По названию',
     'cat.hit': 'Хит',
-    'cat.banner': 'Закажите сегодня',
+    'cat.banner': 'Закажите сейчас — привезём',
     'cat.bannerLead': 'Доставка {open}–{close}, Баку и пригороды',
     'cat.greeting': 'Здравствуйте, {name}',
 
@@ -356,6 +363,9 @@ export const APP_COPY: Record<Lang, Record<string, string>> = {
     'dob.year': 'Year',
     'dob.done': 'Done',
     'months': 'January,February,March,April,May,June,July,August,September,October,November,December',
+    'weekdays': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
+    'day.today': 'Today',
+    'day.tomorrow': 'Tomorrow',
 
     'otp.title': 'Confirm your email',
     'otp.lead': 'We sent a 6-digit code to:',
@@ -392,7 +402,7 @@ export const APP_COPY: Record<Lang, Record<string, string>> = {
     'cat.sortDear': 'Price: high to low',
     'cat.sortName': 'By name',
     'cat.hit': 'Hit',
-    'cat.banner': 'Order today',
+    'cat.banner': 'Order now — we deliver',
     'cat.bannerLead': 'Delivery {open}–{close}, Baku and around',
     'cat.greeting': 'Hello, {name}',
 

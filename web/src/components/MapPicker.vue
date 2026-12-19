@@ -18,6 +18,9 @@ import { useI18n } from '../composables/useI18n'
  * Once a point is chosen the customer can open it in Google Maps to check it.
  */
 const model = defineModel({ type: String, default: '' })
+/* The street address of the spot, when it can be found, for the address
+   field — as delivery apps do. Only offered; the basket keeps what was typed. */
+const emit = defineEmits(['address'])
 const { t, lang } = useI18n()
 
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY || ''
@@ -51,12 +54,31 @@ function setPoint (lat, lng, move = true) {
   }
 }
 
+/* The street and house number at a point, from OpenStreetMap (no key, and
+   asked once per tap). Quietly nothing when it does not answer. */
+async function addressAt (lat, lng) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat}&lon=${lng}&accept-language=${lang.value}`
+    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(6000) })
+    if (!res.ok) return
+    const a = (await res.json()).address ?? {}
+    const street = [a.road ?? a.pedestrian ?? a.street, a.house_number].filter(Boolean).join(' ')
+    const area = a.suburb ?? a.neighbourhood ?? a.city_district ?? a.quarter
+    const line = [street, area].filter(Boolean).join(', ')
+    if (line) emit('address', line)
+  } catch (e) { /* the pin alone is enough for the courier */ }
+}
+
 function useMyLocation () {
   problem.value = ''
   if (!navigator.geolocation) { problem.value = t('map.denied'); return }
   locating.value = true
   navigator.geolocation.getCurrentPosition(
-    pos => { locating.value = false; setPoint(pos.coords.latitude, pos.coords.longitude) },
+    pos => {
+      locating.value = false
+      setPoint(pos.coords.latitude, pos.coords.longitude)
+      addressAt(pos.coords.latitude, pos.coords.longitude)
+    },
     () => { locating.value = false; problem.value = t('map.denied') },
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
   )

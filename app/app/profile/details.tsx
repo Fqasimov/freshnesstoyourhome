@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { KeyboardScroll } from '@/components/KeyboardScroll'
 import { useRouter } from 'expo-router'
 import Animated, { FadeIn } from 'react-native-reanimated'
 
@@ -50,9 +51,9 @@ export default function Details () {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={{ flex: 1, backgroundColor: color.paper }}>
       <AppBar title={t('profile.personal')} back />
-      <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerStyle={s.page}>
         <TextField
           label={t('f.name')} icon="person" value={name} onChangeText={setName} placeholder={t('ph.name')}
           autoCapitalize="words" autoComplete="name" textContentType="name" error={errors.name}
@@ -91,7 +92,7 @@ export default function Details () {
         ) : null}
 
         <Button title={t('profile.save')} onPress={save} busy={busy} style={{ marginTop: 8 }} />
-      </ScrollView>
+      </KeyboardScroll>
 
       <DateOfBirthSheet
         open={dobOpen}
@@ -99,7 +100,7 @@ export default function Details () {
         onClose={() => setDobOpen(false)}
         onPick={(iso) => { setDob(iso); setDobOpen(false) }}
       />
-    </KeyboardAvoidingView>
+    </View>
   )
 }
 

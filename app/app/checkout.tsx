@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { KeyboardScroll } from '@/components/KeyboardScroll'
 import { useFocusEffect, useRouter } from 'expo-router'
 
 import { api, ApiError, type Address } from '@/lib/api'
@@ -123,7 +124,7 @@ export default function Checkout () {
     <View style={{ flex: 1 }}>
       <AppBar title={t('checkout.title')} back />
 
-      <ScrollView contentContainerStyle={{ padding: space.gutter, paddingBottom: 36 }}>
+      <KeyboardScroll contentContainerStyle={{ padding: space.gutter, paddingBottom: 36 }}>
         {/* A courier cannot deliver to a customer with no name and no phone.
             The server refuses the order too, so this is a shortcut rather than
             the control. */}
@@ -165,20 +166,24 @@ export default function Checkout () {
         />
 
         <Text style={[s.heading, { marginTop: 26 }]}>{t('checkout.date')}</Text>
-        <Field hint={t('checkout.dateNote')}>
-          <TextInput
-            style={inputStyle}
-            value={date}
-            onChangeText={setDate}
-            placeholder={minDate}
-            placeholderTextColor={color.ink3}
-            keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={10}
-          />
-        </Field>
-        <Small muted style={{ marginTop: -8 }}>{minDate} — {maxDate}</Small>
+        {/* Days to tap, not a date to type: today (until delivery closes),
+            tomorrow, then the next two weeks. */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.days}
+          style={{ marginHorizontal: -space.gutter }}>
+          {days(lead, 14).map(d => (
+            <Pressable
+              key={d.iso}
+              onPress={() => setDate(d.iso)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: date === d.iso }}
+              style={[s.day, date === d.iso && s.dayOn]}
+            >
+              <Text style={[s.dayTop, date === d.iso && s.dayTextOn]}>{d.top}</Text>
+              <Text style={[s.dayBottom, date === d.iso && s.dayTextOn]}>{d.bottom}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        {lead === 0 ? <Small muted style={{ marginTop: 8 }}>{t('checkout.dateNote', { close })}</Small> : null}
 
         <Text style={[s.heading, { marginTop: 26 }]}>{t('checkout.payment')}</Text>
         {(['cash', 'pos'] as const).map(method => (
@@ -240,18 +245,48 @@ export default function Checkout () {
           busy={placing}
           style={{ marginTop: 22 }}
         />
-      </ScrollView>
+      </KeyboardScroll>
     </View>
   )
+}
+
+/* The phone's own calendar date, not UTC's: in Baku, toISOString() still says
+   yesterday until 04:00, and the server refuses yesterday. */
+function iso (d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function isoDaysFromNow (days: number): string {
   const d = new Date()
   d.setDate(d.getDate() + days)
-  return d.toISOString().slice(0, 10)
+  return iso(d)
+}
+
+/* The deliverable days, labelled for the chips: "Bu gün", "Sabah", then the
+   weekday; under it the day and the month. */
+function days (from: number, to: number) {
+  const weekdays = t('weekdays').split(',')
+  const months = t('months').split(',')
+  const out: { iso: string; top: string; bottom: string }[] = []
+  for (let n = from; n <= to; n++) {
+    const d = new Date()
+    d.setDate(d.getDate() + n)
+    const top = n === 0 ? t('day.today') : n === 1 ? t('day.tomorrow') : weekdays[d.getDay()]
+    out.push({ iso: iso(d), top, bottom: `${d.getDate()} ${months[d.getMonth()].slice(0, 3)}` })
+  }
+  return out
 }
 
 const s = StyleSheet.create({
+  days: { gap: 8, paddingHorizontal: space.gutter, paddingBottom: 2 },
+  day: {
+    minWidth: 74, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center',
+    backgroundColor: '#fff', borderWidth: 1, borderColor: color.line, borderRadius: space.radius,
+  },
+  dayOn: { backgroundColor: color.forest, borderColor: color.forest },
+  dayTop: { fontFamily: font.semi, fontSize: 14, color: color.ink },
+  dayBottom: { fontFamily: font.body, fontSize: 13, color: color.ink3, marginTop: 2 },
+  dayTextOn: { color: '#fff' },
   heading: { fontFamily: font.displaySemi, fontSize: 19, color: color.ink, marginBottom: 12 },
   option: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 12,

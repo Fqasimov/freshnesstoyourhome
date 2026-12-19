@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native'
+import { KeyboardScroll } from '@/components/KeyboardScroll'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { api, ApiError, type Address } from '@/lib/api'
@@ -170,7 +171,7 @@ function AddressForm ({ draft, setDraft, error, saving, onSave, onCancel, curren
   return (
     <View style={{ flex: 1 }}>
       <AppBar title={t('address.title')} back />
-      <ScrollView contentContainerStyle={{ padding: space.gutter, paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerStyle={{ padding: space.gutter, paddingBottom: 36 }}>
         <Field label={t('deliv.zone')}>
           <Pressable
             onPress={() => setPicking(true)}
@@ -195,7 +196,8 @@ function AddressForm ({ draft, setDraft, error, saving, onSave, onCancel, curren
         </Field>
 
         <Field label={t('address.notes')}>
-          <TextInput style={inputStyle} value={draft.notes} maxLength={200}
+          <TextInput style={[inputStyle, { minHeight: 74, textAlignVertical: 'top' }]} value={draft.notes} maxLength={200}
+            multiline placeholder={t('address.notesPh')} placeholderTextColor={color.ink3}
             onChangeText={(v) => setDraft({ ...draft, notes: v })} />
         </Field>
 
@@ -207,7 +209,7 @@ function AddressForm ({ draft, setDraft, error, saving, onSave, onCancel, curren
         <Button title={t('address.save')} onPress={onSave} busy={saving}
           disabled={!draft.line.trim() || !draft.delivery_zone_id} />
         <Button title={t('cancel')} variant="ghost" onPress={onCancel} style={{ marginTop: 10 }} />
-      </ScrollView>
+      </KeyboardScroll>
 
       <ZoneSheet
         open={picking}

@@ -122,6 +122,18 @@ class SeoFieldsTest extends TestCase
         $this->assertSame('stracciatella-pendiri', $this->catalogue()['redirects']['stratacella-pendiri'] ?? null);
     }
 
+    public function test_the_swapped_oils_names_are_put_right_once(): void
+    {
+        \Illuminate\Support\Facades\DB::table('category_translations')->where('category_id', 'diger')->where('locale', 'en')->update(['name' => 'Масла']);
+        \Illuminate\Support\Facades\DB::table('category_translations')->where('category_id', 'diger')->where('locale', 'ru')->update(['name' => 'Oils']);
+        $m = require database_path('migrations/2026_12_19_090000_fix_swapped_oils_category_names.php');
+        $m->up();
+        $m->up();
+        $c = collect($this->catalogue()['categories'])->firstWhere('id', 'diger');
+        $this->assertSame('Oils', $c['name']['en']);
+        $this->assertSame('Масла', $c['name']['ru']);
+    }
+
     public function test_an_out_of_stock_product_keeps_its_page_but_is_not_orderable(): void
     {
         $this->patchJson('/api/admin/products/smoked-salmon', ['in_stock' => false])->assertOk();

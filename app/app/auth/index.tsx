@@ -1,7 +1,8 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import {
-  KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Linking, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native'
+import { KeyboardScroll } from '@/components/KeyboardScroll'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated'
@@ -48,8 +49,8 @@ export default function AuthScreen () {
   }, [auth.remembered])
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: color.paper }}>
+    <KeyboardScroll
         contentContainerStyle={[s.page, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 28 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -111,8 +112,11 @@ export default function AuthScreen () {
             {t('terms').split('{policy}')[1]}
           </Text>
         </Animated.View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+      {/* The page scrolls under the clock and battery; this keeps the tabs
+          and fields from showing through the status bar. */}
+      <View pointerEvents="none" style={[s.statusCap, { height: insets.top }]} />
+    </View>
   )
 }
 
@@ -363,6 +367,7 @@ function SignUpForm () {
 }
 
 const s = StyleSheet.create({
+  statusCap: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: color.paper },
   page: { paddingHorizontal: space.gutter + 4 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 26 },
   langs: { flexDirection: 'row', gap: 4, backgroundColor: color.paper2, borderRadius: 999, padding: 3 },
