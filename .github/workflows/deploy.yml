@@ -18,6 +18,11 @@ on:
     branches: [claude/photo-analysis-bgp25f]
     paths-ignore: ['**.md', 'app/**', '.claude/**']
   workflow_dispatch:
+    inputs:
+      indexnow_all:
+        description: 'Submit every page to IndexNow, not only the changed ones'
+        type: boolean
+        default: false
   # Every night, so the product pages written for search engines carry the
   # prices and products set in the panel that day. Only what changed is sent.
   schedule:
@@ -166,6 +171,8 @@ jobs:
 
       # Kept so the IndexNow step below can tell which pages this deploy changed.
       - name: Remember the live sitemap
+        # Skipped when asked to submit every page: no "before" means all are new.
+        if: ${{ !inputs.indexnow_all }}
         run: curl -fsS "https://$DOMAIN/sitemap.xml" -o "${{ runner.temp }}/sitemap-before.xml" || true
 
       - name: Upload ~/public_html
