@@ -164,6 +164,10 @@ jobs:
           GBP_URL: ${{ vars.GBP_URL }}
         run: node web/scripts/prerender.mjs "${{ runner.temp }}/site/public_html"
 
+      # Kept so the IndexNow step below can tell which pages this deploy changed.
+      - name: Remember the live sitemap
+        run: curl -fsS "https://$DOMAIN/sitemap.xml" -o "${{ runner.temp }}/sitemap-before.xml" || true
+
       - name: Upload ~/public_html
         uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
         with:
@@ -182,3 +186,9 @@ jobs:
           curl -fsS "https://$DOMAIN/server/api/catalogue" | grep -q '"products"'
           test "$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/.env")" = 403
           echo "Live and healthy."
+
+      # Bing, Yandex and the other IndexNow engines hear about new and changed
+      # pages straight away. Google reads the sitemap instead. Never blocks.
+      - name: Tell search engines what changed (IndexNow)
+        continue-on-error: true
+        run: node scripts/indexnow.mjs "${{ runner.temp }}/sitemap-before.xml" "${{ runner.temp }}/site/public_html/sitemap.xml"
