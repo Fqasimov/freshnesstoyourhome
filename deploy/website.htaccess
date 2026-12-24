@@ -7,7 +7,12 @@
 Options -Indexes -MultiViews
 AddType application/manifest+json .webmanifest
 # llms.txt and robots.txt carry Azerbaijani and Russian: say they are UTF-8.
-AddCharset UTF-8 .txt
+# (The host ignores AddCharset, so the header is set outright.)
+<IfModule mod_headers.c>
+  <FilesMatch "\.txt$">
+    Header set Content-Type "text/plain; charset=utf-8"
+  </FilesMatch>
+</IfModule>
 
 # Addresses that do not exist get a real 404, with a page that helps.
 ErrorDocument 404 /404.html
