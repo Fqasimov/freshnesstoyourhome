@@ -9,6 +9,7 @@ import OrderSteps from '../components/OrderSteps.vue'
 import DeliverySection from '../components/DeliverySection.vue'
 import ContactSection from '../components/ContactSection.vue'
 import CatalogueCta from '../components/CatalogueCta.vue'
+import HomeFaq from '../components/HomeFaq.vue'
 
 defineEmits(['add', 'add-set', 'peek'])
 </script>
@@ -33,5 +34,6 @@ defineEmits(['add', 'add-set', 'peek'])
 
   <OrderSteps />
   <DeliverySection />
+  <HomeFaq />
   <ContactSection />
 </template>

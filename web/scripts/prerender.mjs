@@ -40,6 +40,7 @@ import {
   CATALOGUE, HOME, SITE_NAME, articleJsonLd, categoryDescription, categoryTitle, crumbsJsonLd, faqJsonLd, inLang,
   itemListJsonLd, own, ownFaq, productDescription, productJsonLd, productTitle, textBlocks, words,
 } from '../src/data/productSchema.js'
+import { FAQ_TITLE, homeFaq } from '../src/data/homeFaq.js'
 
 const webRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 const dist = resolve(process.argv[2] ?? join(webRoot, 'dist'))
@@ -112,6 +113,7 @@ async function live () {
       // Out of stock products keep their pages, marked so (OutOfStock).
       products: [...data.products.map(liveProduct), ...(data.unavailable ?? []).map(p => ({ ...liveProduct(p), inStock: false }))],
       zones: (data.zones ?? []).map(z => z.name?.az).filter(Boolean),
+      zoneFees: (data.zones ?? []).filter(z => z.name?.az && Number.isFinite(z.fee_minor)).map(z => ({ name: map(z.name), fee: z.fee_minor / 100 })),
       redirects: data.redirects && typeof data.redirects === 'object' ? data.redirects : {},
       gone: data.gone && typeof data.gone === 'object' ? data.gone : {},
       categoryRedirects: data.category_redirects && typeof data.category_redirects === 'object' ? data.category_redirects : {},
@@ -157,6 +159,7 @@ function bundled () {
     sets: [],
     products,
     zones: [],
+    zoneFees: bundledZones(),
     redirects: {},
     gone: {},
     categoryRedirects: {},
@@ -256,6 +259,67 @@ const crumbsNav = (l, trail) => {
 const crumbsLd = (l, trail) => crumbsJsonLd([[words(l).home, abs('/', l)], ...trail.map(([name, path]) => [name, abs(path, l)])])
 const deliveryLine = l => `<p>${esc(words(l).delivery)} <a href="tel:+994503521919">+994 50 352 19 19</a>.</p>`
 
+/* llms.txt: the shop in one plain-text page for AI assistants (llmstxt.org).
+   Written from the same catalogue as the pages, so it never quotes a price
+   or a product the site does not have. English first, because assistants
+   answer in every language from it; the Azerbaijani and Russian names are
+   beside each line so a question in either matches. */
+function llmsTxt (ctx) {
+  const f = faqFacts(ctx)
+  const n = x => (Number.isInteger(x) ? String(x) : x.toFixed(2))
+  const nameIn = (o, l) => T(o.name, l)
+  const lines = [
+    `# ${SITE_NAME} (freshness.az)`,
+    '',
+    `> Online grocery delivery in Baku, Azerbaijan: fresh and smoked fish, red and black caviar, seafood, meat and poultry, Italian and European cheeses, sauces, sweets, ice cream and exotic fruit. Ordered on the website, on WhatsApp or by phone, delivered to the door across Baku and its suburbs, 7 days a week, 09:00–23:00. Also known as Freshness. Site in Azerbaijani (${SITE}/), Russian (${SITE}/ru) and English (${SITE}/en).`,
+    '',
+    '## Ordering and delivery',
+    '',
+    `- Phone and WhatsApp: +994 50 352 19 19 (https://wa.me/994503521919)`,
+    `- Email: info@freshness.az · Instagram: https://www.instagram.com/freshnesstoyourhome/`,
+    `- Hours: every day, 09:00–23:00. Ordering a day ahead is recommended; a delivery date can be chosen up to 14 days ahead.`,
+    `- Delivery area: Baku and the surrounding settlements, ${f.areas} areas. Fee by area: ${n(f.lo)}–${n(f.hi)} AZN.`,
+    `- Payment: on delivery, in cash or by card on a POS terminal. Nothing is charged online.`,
+    `- Products sold by weight are weighed; the final total is confirmed before delivery. Products travel in cold packaging.`,
+    `- Prices are in Azerbaijani manat (AZN, ₼), per the unit shown, VAT included.`,
+    '',
+    '## Main pages',
+    '',
+    `- [Home](${SITE}/): what the shop sells, delivery terms, FAQ`,
+    `- [Catalogue](${SITE}/kataloq): every product with its price`,
+    ...ctx.shelves.map(c => `- [${nameIn(c, 'en')} / ${nameIn(c, 'az')} / ${nameIn(c, 'ru')}](${SITE}/kataloq/${c.slug})`),
+    '',
+  ]
+  for (const c of ctx.shelves) {
+    const items = ctx.products.filter(p => p.cat === c.id && p.inStock)
+    if (!items.length) continue
+    lines.push(`## ${nameIn(c, 'en')} (${nameIn(c, 'az')} · ${nameIn(c, 'ru')})`, '')
+    for (const p of items) {
+      const unit = T(p.unit, 'en')
+      const alt = [T(p.name, 'az'), T(p.name, 'ru')].filter((x, i, a) => x && x !== T(p.name, 'en') && a.indexOf(x) === i)
+      lines.push(`- [${T(p.name, 'en')}](${SITE}/mehsul/${p.slug}): ${n(p.price)} AZN${unit ? ` per ${unit}` : ''}${alt.length ? ` — ${alt.join(' / ')}` : ''}`)
+    }
+    lines.push('')
+  }
+  lines.push('## Optional', '', `- [Sitemap](${SITE}/sitemap.xml)`, `- [Privacy policy](${SITE}/privacy/)`, '')
+  return lines.join('\n')
+}
+
+/* Delivery areas and fees from shared/delivery.json, for a build with no API. */
+function bundledZones () {
+  try {
+    const d = JSON.parse(readFileSync(join(webRoot, '..', 'shared', 'delivery.json'), 'utf8'))
+    return (d.zones ?? []).map(z => ({ name: { az: z.az, ru: z.ru, en: z.en }, fee: z.fee?.[0] }))
+      .filter(z => z.name.az && Number.isFinite(z.fee))
+  } catch { return [] }
+}
+
+/* The delivery facts the FAQ quotes: fee span and number of areas. */
+const faqFacts = ctx => {
+  const fees = (ctx.zoneFees ?? []).map(z => z.fee)
+  return fees.length ? { lo: Math.min(...fees), hi: Math.max(...fees), areas: fees.length } : { lo: 5, hi: 20, areas: 51 }
+}
+
 /* The shop itself, as schema.org GroceryStore, on every page. */
 let storeFacts = { min: 3.9, max: 220, zones: [] }
 function storeJsonLd (l) {
@@ -265,6 +329,8 @@ function storeJsonLd (l) {
     '@type': 'GroceryStore',
     '@id': `${SITE}/#store`,
     name: SITE_NAME,
+    // The names people and assistants use for the shop, so they are read as one.
+    alternateName: ['Freshness', 'freshness.az', 'Freshness Baku'],
     url: abs('/', l),
     logo: `${SITE}/favicon-512.png`,
     image: [`${SITE}/og-image.png`],
@@ -297,14 +363,17 @@ function homePage (template, l, ctx) {
   // The hero's first photograph is the largest thing on the page: ask for it
   // before the script that places it has even loaded.
   const hero = ctx.photos.get('salmon-carpaccio.webp')
+  const faq = homeFaq(l, faqFacts(ctx))
   return shell(template, {
     lang: l, path: '/', title: home.title, desc: home.desc,
     head: hero ? `<link rel="preload" as="image" href="${esc(hero)}" fetchpriority="high">` : '',
+    ld: [['ld-faq', faqJsonLd(faq)]],
     body: `<h1>${esc(w.homeH1)}</h1>
 <p>${esc(home.desc)}</p>
 <section><h2>${esc(w.sections)}</h2>${categoryLinks(ctx.shelves, l)}</section>
 ${popular.length ? `<section><h2>${esc(w.all)}</h2>${productLinks(popular, l)}<p><a href="${href('/kataloq', l)}">${esc(w.catalogue)} →</a></p></section>` : ''}
-${deliveryLine(l)}`,
+${deliveryLine(l)}
+<section><h2>${esc(FAQ_TITLE[l] ?? FAQ_TITLE.az)}</h2>${faq.map(x => `<h3>${esc(x.q)}</h3><p>${esc(x.a)}</p>`).join('')}</section>`,
   })
 }
 
@@ -594,6 +663,7 @@ for (const l of LANGS) {
 }
 write(join(dist, '404.html'), notFoundPage(template, ctx))
 write(join(dist, 'sitemap.xml'), sitemap(ctx))
+write(join(dist, 'llms.txt'), llmsTxt(ctx))
 if (ctx.version) write(join(dist, 'catalogue-version.txt'), `${ctx.version}\n`)
 const redirected = writeRedirects(ctx.redirects ?? {}, ctx.categoryRedirects ?? {}, ctx.gone ?? {}, new Set(ctx.shelves.map(c => c.slug)))
 
